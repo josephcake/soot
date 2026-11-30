@@ -2,7 +2,7 @@ import { homedir } from 'node:os';
 import { resolve } from 'node:path';
 import type { Readable } from 'node:stream';
 import { parseArgs } from 'node:util';
-import { createLogger } from '@soot/core';
+import { createLogger, loadDotEnv } from '@soot/core';
 // Type only (erased at build): the dashboard module itself is loaded lazily in `soot dashboard`.
 import type * as Dashboard from '@soot/dashboard';
 import type { CommandOutput } from '@soot/harness-adapters';
@@ -55,7 +55,8 @@ Global options:
   --json            print JSON instead of text (no log lines on stderr)
 
 Environment: SOOT_DATA_DIR (state directory), SOOT_LOG_LEVEL (silent|error|warn|info|debug,
-default info; log lines go to stderr). No .env file is read.
+default info; log lines go to stderr). A .env file in the current working directory is
+loaded if present; already-set variables win. A missing file is ignored.
 
 Agents: --agent api sends each task to the model the router picked, through soot's provider
 adapters, and applies the edits it returns (targeted replacements or whole files, all or
@@ -212,8 +213,18 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
   try {
     if (command !== 'dashboard' && (values.port !== undefined || values.open !== undefined))
       throw new UsageError('--port and --open are only for soot dashboard');
-    // SOOT_DATA_DIR / SOOT_LOG_LEVEL (parseEnv). With --json, log lines are off so stdout and
-    // stderr stay machine-readable; otherwise they go to stderr at SOOT_LOG_LEVEL.
+    // cwd/.env first (already-set variables win), then SOOT_DATA_DIR / SOOT_LOG_LEVEL
+    // (parseEnv). With --json, log lines are off so stdout and stderr stay machine-readable;
+    // otherwise they go to stderr at SOOT_LOG_LEVEL.
+    let loadedFrom: string | null = null;
+    try {
+      const loaded = loadDotEnv({ cwd: io.cwd, env: io.env });
+      loadedFrom = loaded.loadedFrom;
+      io = { ...io, env: loaded.env };
+    } catch (error) {
+      io.stderr(`soot: ${(error as Error).message}\n`);
+      return 1;
+    }
     const runtime = runtimeFromEnv(io.env, io.cwd, values['data-dir']);
     const dataDir = runtime.dataDir;
     // Replaced by the approval prompt's writer once it exists, so log lines never hide a question.
@@ -222,7 +233,7 @@ export async function main(argv: readonly string[], io: CliIo): Promise<number> 
       writeLog(`${line}\n`);
     });
     log.debug(
-      `soot: debug: state dir ${dataDir} (from ${runtime.dataDirSource}); log level ${runtime.logLevel}; command ${command}`,
+      `soot: debug: state dir ${dataDir} (from ${runtime.dataDirSource}); log level ${runtime.logLevel}; command ${command}${loadedFrom === null ? '' : `; loaded env from ${loadedFrom}`}`,
     );
     const agent = agentMode(values.agent, values['mock-script']);
     const runs = command === 'run' || command === 'resume';
