@@ -202,8 +202,9 @@ See [`docs/guides/architecture.md`](docs/guides/architecture.md).
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
-Security reports: [`SECURITY.md`](SECURITY.md).
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for setup, how to run CI, and how to pick
+an open issue (including [`good first issue`](https://github.com/josephcake/soot/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)).
+Also [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md). Security reports: [`SECURITY.md`](SECURITY.md).
 
 ## License
 

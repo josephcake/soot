@@ -46,3 +46,9 @@ Node 24 and 26 on every push to `main` and every pull request at
 ## Hooks
 
 There are no git hooks. Run `pnpm run ci` before committing.
+
+## Contributing
+
+Setup, ground rules, and how to pick an open issue (including `good first issue`)
+are in [`CONTRIBUTING.md`](../../CONTRIBUTING.md). Issue and pull request templates
+live under `.github/`.

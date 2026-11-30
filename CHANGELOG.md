@@ -12,6 +12,17 @@ All notable changes are recorded here by milestone. Format loosely follows
   unreadable or invalid file fails clearly without logging values. Parent directories are
   not walked. Keys are still read only by the provider adapters (ADR-022, ADR-030 amendment).
 
+### Changed (contributor docs and issue templates)
+
+- GitHub issue templates cover bug reports and feature or contribution proposals
+  (soot version or commit, the command that was run, expected vs actual behaviour
+  for bugs; a reminder never to paste secrets). An optional pull request template
+  points at `pnpm run ci`, `CONTRIBUTING.md`, and the rule against claiming
+  unverified integrations.
+- `CONTRIBUTING.md` matches the current project: M0, M1, M3, M4, and M5 are
+  complete; M2, M6, and M7 are in progress; newcomers are pointed at open issues
+  (including `good first issue`) rather than Milestone 0 design work.
+
 ### Verified (Claude Code runner, first real run, M6-04, ADR-047 amendment)
 
 - `soot run --agent claude-code --interactive` ran spec Test 1 through the real Claude Code ACP
