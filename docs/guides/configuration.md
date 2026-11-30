@@ -1,12 +1,19 @@
 # Configuration
 
 Configuration is read from environment variables. `.env.example` lists every variable. A local
-`.env` is git-ignored and must never be committed; soot does not read it, so load it into your
-shell yourself (for example `set -a; . ./.env; set +a`).
+`.env` is git-ignored and must never be committed.
 
-> Nothing loads `.env` automatically. Variables are read only by `parseEnv(process.env)` from
-> `@soot/core`. The `soot` CLI and `soot mcp` use it for the state directory (override with
-> `--data-dir`) and the log level (ADR-030). Export the variables in your shell.
+`soot` and `soot mcp` load a `.env` from the **current working directory** (the directory you
+run the command in) if that file exists. Parent directories are not walked, and no other path
+is loaded. Variables already set in the process environment always win; the file only fills in
+unset names. A missing `.env` is normal and silent. An unreadable or invalid file fails the
+command with the path and a reason — never the file's values. Keys are still read only by
+`@soot/provider-adapters` after the environment is populated, and are never logged, written
+into reports, or put in task context (ADR-022, ADR-030 amendment).
+
+> You can still export variables in your shell. `.env` is a convenience, not a requirement.
+> `parseEnv` in `@soot/core` then reads `SOOT_*` for the state directory (override with
+> `--data-dir`) and the log level.
 
 ## Orchestrator variables (read today by `parseEnv`)
 
@@ -246,7 +253,7 @@ models in your registry file:
   failure or an invalid answer fails the run with the reason; soot never guesses a plan or
   picks a similar fixture.
 - The key is read only from the variable the provider's `apiKeyEnv` names, in the environment
-  soot was started with (no `.env` file is read). If the model is not in the registry, its
+  soot was started with (including `cwd/.env` when that file was loaded). If the model is not in the registry, its
   provider is listed-only, it is configured without structured output, or the
   key variable is unset, the model is **not usable**: no client is built, nothing is sent,
   recorded prompts still work, and other prompts fail with a message that names the setting
