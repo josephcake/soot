@@ -6,13 +6,13 @@
 
 ## Supported provider kinds
 
-| Kind                | Adapter                                                                      | Verified                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `anthropic`         | Anthropic Messages API (native, not OpenAI-compatible) via the Vercel AI SDK | fake HTTP server end to end (planner and `--agent api`); not yet called live                     |
-| `openai`            | OpenAI Chat Completions via the Vercel AI SDK                                | fake HTTP server end to end (`--agent api`); not yet called live                                 |
-| `openai-compatible` | Any OpenAI-compatible endpoint (DeepSeek, xAI, Ollama, LM Studio, gateways)  | live with DeepSeek and xAI (ADR-039); a live local test is skipped unless a runtime is listening |
-| `google`            | Gemini API via `@ai-sdk/google` (native `generateContent`)                   | mocked HTTP only; not called live (ADR-049)                                                      |
-| `openrouter`        | OpenRouter (`https://openrouter.ai/api/v1`) via the OpenAI-compatible client | mocked HTTP only; not called live (ADR-049)                                                      |
+| Kind                | Adapter                                                                                 | Verified                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `anthropic`         | Anthropic Messages API (native, not OpenAI-compatible) via the Vercel AI SDK            | fake HTTP server end to end (planner and `--agent api`); not yet called live                     |
+| `openai`            | OpenAI Chat Completions via the Vercel AI SDK                                           | fake HTTP server end to end (`--agent api`); not yet called live                                 |
+| `openai-compatible` | Any OpenAI-compatible endpoint (DeepSeek, xAI, Ollama, LM Studio, FreeLLMAPI, gateways) | live with DeepSeek and xAI (ADR-039); a live local test is skipped unless a runtime is listening |
+| `google`            | Gemini API via `@ai-sdk/google` (native `generateContent`)                              | mocked HTTP only; not called live (ADR-049)                                                      |
+| `openrouter`        | OpenRouter (`https://openrouter.ai/api/v1`) via the OpenAI-compatible client            | mocked HTTP only; not called live (ADR-049)                                                      |
 
 `anthropic` sends `POST /v1/messages` with `x-api-key` and `anthropic-version` headers, a
 separate `system` field and `max_tokens`, and reads text content blocks and
@@ -187,6 +187,55 @@ as `excluded: listed-only`, routing never selects them, and soot never sends it 
 An `openai-compatible` provider with `"local": true` (for example Ollama on
 `http://localhost:11434/v1`) is treated as local. Pricing for local models is whatever you
 configure (usually zero, with a source such as "local runtime").
+
+## Free models with FreeLLMAPI
+
+[FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi) by
+[@tashfeenahmed](https://github.com/tashfeenahmed) is a separate project that pools the free
+tiers of many LLM providers behind one OpenAI-compatible `/v1` endpoint, with automatic
+failover when one is rate-limited. soot does not bundle it or call its upstream providers
+itself; you run FreeLLMAPI locally and point soot's `openai-compatible` adapter at it, the
+same way you would point at any other compatible endpoint. The setup is also in the
+[README](../../README.md#free-models-with-freellmapi).
+
+Copy the unified key from its dashboard into `FREELLMAPI_KEY` (never commit it) and add a
+provider like this:
+
+```json
+{
+  "version": 1,
+  "providers": [
+    {
+      "id": "freellmapi",
+      "kind": "openai-compatible",
+      "baseURL": "http://localhost:3001/v1",
+      "apiKeyEnv": "FREELLMAPI_KEY"
+    }
+  ],
+  "models": [
+    {
+      "provider": "freellmapi",
+      "modelId": "auto",
+      "pricing": {
+        "inputPerMTokUsd": 0,
+        "outputPerMTokUsd": 0,
+        "source": "https://github.com/tashfeenahmed/freellmapi",
+        "asOf": "2026-11-14"
+      }
+    }
+  ]
+}
+```
+
+`auto` lets FreeLLMAPI pick the model; you can also name a specific one. Add `"tier": "low"`
+to the model to keep it on light tasks while your paid keys take the hard ones (ADR-043).
+FreeLLMAPI is meant for personal experimentation, and each upstream provider's own free-tier
+terms still apply.
+
+A unit test loads this snippet and talks to a fake local `/v1` server. Default CI never starts
+or contacts a real FreeLLMAPI process. An optional live test runs only when
+`SOOT_LIVE_FREELLMAPI=1` and a server is already listening on `http://127.0.0.1:3001/v1`; it
+never prints the unified key.
 
 ## Harnesses
 
