@@ -5,6 +5,13 @@ All notable changes are recorded here by milestone. Format loosely follows
 
 ## [Unreleased] — Milestone 6 (partial): CLI, MCP server, universal skill (2026-11-12, fixtures, mock agent)
 
+### Added (`--agent api` test layout, issue #7)
+
+- Before calling the model, `--agent api` inspects the worktree, `soot.config.json` check
+  paths, and declared files for an existing test directory (`tests/`, `test/`, or
+  `__tests__/`). The prompt tells the model to put new tests there, or to prefer `tests/`
+  when no convention is found.
+
 ### Added (`.env` loading for the CLI and MCP server, issue #8)
 
 - `soot` and `soot mcp` load a `.env` file from the current working directory when it exists.

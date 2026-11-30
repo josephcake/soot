@@ -25,7 +25,10 @@ import {
   SYSTEM_EDITS,
   SYSTEM_WHOLE,
   checkEditPath,
+  detectTestLayout,
   parseEditsReply,
+  taskMessage,
+  testLayoutPromptLines,
 } from '../apps/cli/src/api-runner.js';
 import { startFakeOpenAi, type FakeOpenAi, type FakeReply } from './helpers/fake-openai.js';
 
@@ -574,5 +577,79 @@ describe('parseEditsReply / checkEditPath', () => {
     for (const bad of ['', '.', '..', '../x', 'src/../../x', '/abs', 'a\\b', '.git/HEAD'])
       expect(checkEditPath(dir, bad).ok).toBe(false);
     rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('detectTestLayout', () => {
+  const dirs: string[] = [];
+  const dir = () => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'soot-test-layout-')));
+    dirs.push(root);
+    return root;
+  };
+  afterEach(() => {
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+  });
+
+  it('uses an existing tests/ folder and tells the model not to invent another', () => {
+    const root = dir();
+    mkdirSync(join(root, 'tests'));
+    const hint = detectTestLayout(root);
+    expect(hint).toEqual({ directory: 'tests', found: true, source: 'worktree' });
+    expect(testLayoutPromptLines(hint).join('\n')).toMatch(
+      /already keeps its tests under tests\/.*do not invent a second test folder/,
+    );
+    const message = taskMessage(
+      {
+        task: { ...TASK, files: { read: [], write: ['styles.css'] } },
+        attempt: 1,
+        dependencyResults: [],
+        workspace: { root, writeScope: ['styles.css'] },
+      },
+      [],
+    );
+    expect(message).toContain('already keeps its tests under tests/');
+    expect(message).not.toContain('has no existing test folder');
+  });
+
+  it('uses an existing test/ folder', () => {
+    const root = dir();
+    mkdirSync(join(root, 'test'));
+    expect(detectTestLayout(root)).toEqual({ directory: 'test', found: true, source: 'worktree' });
+    expect(testLayoutPromptLines(detectTestLayout(root)).join('\n')).toContain(
+      'already keeps its tests under test/',
+    );
+  });
+
+  it('falls back to a test path in soot.config.json when no test folder exists', () => {
+    const root = dir();
+    writeFileSync(
+      join(root, 'soot.config.json'),
+      JSON.stringify({
+        version: 1,
+        checks: [{ name: 'test', kind: 'test', argv: ['node', '--test', 'test/**/*.test.js'] }],
+      }),
+    );
+    expect(detectTestLayout(root)).toEqual({ directory: 'test', found: true, source: 'config' });
+  });
+
+  it('prefers tests/ and says so when no convention is found', () => {
+    const root = dir();
+    const hint = detectTestLayout(root, { declaredPaths: ['src/app.js', 'styles.css'] });
+    expect(hint).toEqual({ directory: 'tests', found: false, source: 'default' });
+    expect(testLayoutPromptLines(hint).join('\n')).toMatch(
+      /no existing test folder.*Prefer tests\//,
+    );
+    const message = taskMessage(
+      {
+        task: TASK,
+        attempt: 1,
+        dependencyResults: [],
+        workspace: { root, writeScope: TASK.files.write },
+      },
+      [],
+    );
+    expect(message).toContain('has no existing test folder');
+    expect(message).toContain('Prefer tests/');
   });
 });

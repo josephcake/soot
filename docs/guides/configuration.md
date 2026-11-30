@@ -172,6 +172,10 @@ you pass `--decomposer` (ADR-055). soot never writes a vendor default into the f
 }
 ```
 
+`--agent api` inspects the worktree and these check paths so it can tell the model to put new
+tests in the project's existing layout (`tests/`, `test/`, or `__tests__/`) instead of inventing
+a second folder. If no convention is found, the prompt prefers `tests/`.
+
 | Key                     | Default    | Meaning                                                                                                                                                                                                                             |
 | ----------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `models`                | none       | Model registry file (above), relative to the config file. Optional: without it, models come from your keys (`autoModels`).                                                                                                          |
