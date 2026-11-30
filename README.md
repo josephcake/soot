@@ -163,11 +163,12 @@ Individual steps: `pnpm run typecheck | lint | format:check | test | build`.
 
 ## Configuration
 
-`SOOT_LOG_LEVEL` and `SOOT_DATA_DIR` configure soot (listed in `.env.example`); export them
-in your shell. Provider keys are read only by the provider adapters, from
+`SOOT_LOG_LEVEL` and `SOOT_DATA_DIR` configure soot (listed in `.env.example`). `soot` and
+`soot mcp` load a `.env` from the current working directory if it is present; variables
+already set in your shell win. Provider keys are read only by the provider adapters, from
 the variable your model config names (`apiKeyEnv`) or a well-known one (`ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`; checked for presence only, ADR-043),
-and nothing loads `.env` files yet. Details: [`docs/guides/configuration.md`](docs/guides/configuration.md). Never commit real keys.
+`OPENAI_API_KEY`, `XAI_API_KEY`, `DEEPSEEK_API_KEY`; checked for presence only, ADR-043).
+Details: [`docs/guides/configuration.md`](docs/guides/configuration.md). Never commit real keys.
 
 ## Example execution and cost optimization
 

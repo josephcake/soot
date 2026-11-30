@@ -63,8 +63,9 @@ Each item is tagged **[Intentional]** (a deliberate MVP/milestone shortcut) or *
 - **[Intentional] SQLite migrations are hand-written** (v1, v2 or v3 → v4 in place; unknown
   versions are refused). There is no migration framework. Scheduler timestamps in `RunReport` are process-monotonic; persisted times are
   wall-clock ISO strings.
-- **[Intentional] Nothing loads `.env` files.** `parseEnv` is called by the `soot` CLI and
-  `soot mcp` (ADR-030), so `SOOT_DATA_DIR` and `SOOT_LOG_LEVEL` must be exported in the shell.
+- **[Resolved] `.env` files are loaded from the current working directory.** `soot` and
+  `soot mcp` load `$PWD/.env` if it is present (already-set variables win; a missing file is
+  silent). `parseEnv` still validates `SOOT_*` after that (ADR-030 amendment).
 - **[Intentional] Vitest projects are discovered by directory scan** in `vitest.config.ts`,
   and workspace packages are aliased to `src/` for tests. Packages under `apps/` other than
   `cli` need an alias entry when added.

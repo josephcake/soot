@@ -440,6 +440,8 @@ the old one.
 - **Consequences:** Restarted runs keep skipping down providers and respect budgets across restarts. Schema v4 migrates older databases in place. Only mock agents exercise any of it so far; values (30 min, cooldowns) are untuned.
 - **Reversible:** Yes.
 
+- **Amendment (2026-11-30, `.env` loading, issue #8):** `soot` and `soot mcp` load a `.env` file from the current working directory when it exists. Already-set process environment variables always win. Parent directories are not walked. A missing file is silent; an unreadable or invalid file fails clearly without logging values. Keys are still read only by `@soot/provider-adapters` after the environment is populated (ADR-022). The earlier decision sentence "No `.env` file is read" is superseded for this documented location only.
+
 ## ADR-031: Optional local dashboard (`soot dashboard`), headless stays the default
 
 - **Date:** 2026-11-12
@@ -499,7 +501,7 @@ the old one.
 - **Context:** ADR-033 added `ModelDecomposer`/`createDecomposer`, but the CLI and MCP engine hardcoded `FixtureDecomposer`, so there was no way to use it outside the library. M2-07 is still Blocked: no real provider may be called and no keys are configured.
 - **Decision:**
   - `soot.config.json` gets an optional, strict `decomposer: { model }`. `model` is a reference `provider/modelId` from the user's own registry file; soot ships no default and names no vendor. The config file stays protected from task edits.
-  - The engine resolves it per command: not configured, fixture-only; configured and a client can be built through `createModelClient` (the model is in the registry, the provider is callable, the model is not configured without structured output, the `apiKeyEnv` variable is set in the environment soot was started with), `createDecomposer({ fixtures, model: client })`; otherwise "unusable" with a reason, fixture-only, no client and no request. `.env` files are not read (ADR-030); keys are read only in the adapter layer (ADR-022), and the planner still never builds a client.
+  - The engine resolves it per command: not configured, fixture-only; configured and a client can be built through `createModelClient` (the model is in the registry, the provider is callable, the model is not configured without structured output, the `apiKeyEnv` variable is set in the environment soot was started with), `createDecomposer({ fixtures, model: client })`; otherwise "unusable" with a reason, fixture-only, no client and no request. The CLI loads `cwd/.env` first (ADR-030 amendment); keys are read only in the adapter layer (ADR-022), and the planner still never builds a client.
   - Recorded prompts are answered from fixtures with no model call. An unknown prompt with an unusable model fails with a message naming the setting, the model and the reason and saying no model was called. Model failures and invalid answers are reported with `ModelDecompositionError`'s reason; there is no fallback to a guess or a similar fixture.
   - `soot config` reports the setting and `not-configured` / `usable` / `unusable` (with reason), checked by building a client without calling it. No key value is printed.
   - The decomposer model is used only for decomposition. Routing and execution are unchanged: `soot run` still needs `--agent mock` or `--agent acp`.

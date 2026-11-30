@@ -192,7 +192,7 @@ export interface EngineOptions {
   readonly log?: Logger;
   /**
    * Environment the decomposer model's key variable (`apiKeyEnv`) is looked up in by the
-   * adapter layer (default `process.env`). No `.env` file is read (ADR-030).
+   * adapter layer (default `process.env`). The CLI loads `cwd/.env` first (ADR-030 amendment).
    */
   readonly modelEnv?: Readonly<Record<string, string | undefined>>;
   /** Builds the decomposer model's client. Default `createModelClient`; tests pass a mock. */

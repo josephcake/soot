@@ -5,6 +5,13 @@ All notable changes are recorded here by milestone. Format loosely follows
 
 ## [Unreleased] — Milestone 6 (partial): CLI, MCP server, universal skill (2026-11-12, fixtures, mock agent)
 
+### Added (`.env` loading for the CLI and MCP server, issue #8)
+
+- `soot` and `soot mcp` load a `.env` file from the current working directory when it exists.
+  Already-set process environment variables always win; a missing file is silent; an
+  unreadable or invalid file fails clearly without logging values. Parent directories are
+  not walked. Keys are still read only by the provider adapters (ADR-022, ADR-030 amendment).
+
 ### Changed (contributor docs and issue templates)
 
 - GitHub issue templates cover bug reports and feature or contribution proposals
