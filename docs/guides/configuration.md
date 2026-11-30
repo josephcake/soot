@@ -350,6 +350,10 @@ key)`. The dashboard's project panel reads config without probing and shows `not
 - Nothing leaves your machine: the probe goes only to the addresses above (or yours), and
   `"decomposer": { "model": "auto" }` never picks a local model, since they are tier `low`.
 
+To use free hosted models through a local OpenAI-compatible proxy such as
+[FreeLLMAPI](https://github.com/tashfeenahmed/freellmapi), add an `openai-compatible` provider
+yourself (it is not auto-probed). See [Free models with FreeLLMAPI](providers.md#free-models-with-freellmapi).
+
 ## CLI state files
 
 Under the state directory: `soot.sqlite` (runs, attempts, model outcomes, provider cooldowns,

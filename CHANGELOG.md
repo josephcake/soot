@@ -5,6 +5,16 @@ All notable changes are recorded here by milestone. Format loosely follows
 
 ## [Unreleased] — Milestone 6 (partial): CLI, MCP server, universal skill (2026-11-12, fixtures, mock agent)
 
+### Added (FreeLLMAPI setup tests and provider docs, issue #12)
+
+- A test loads the README's FreeLLMAPI `openai-compatible` snippet and drives a client against
+  a fake local `/v1` server. Default CI never starts or calls a real FreeLLMAPI process. An
+  optional live test is skipped unless `SOOT_LIVE_FREELLMAPI=1` and a server is already
+  listening; it never prints the unified key.
+- `docs/guides/providers.md` documents the setup, with credit and a link to
+  https://github.com/tashfeenahmed/freellmapi, and notes that FreeLLMAPI is a separate
+  project for personal use and that each upstream provider's free-tier terms still apply.
+
 ### Added (`--agent api` test layout, issue #7)
 
 - Before calling the model, `--agent api` inspects the worktree, `soot.config.json` check
