@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in soot is not working as expected
+title: '[bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thanks for the report. **Never paste API keys, `.env` files, tokens, or
+        other secrets.** Redact them from logs and screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: soot version or commit
+      description: Output of `soot --version`, or the git commit you built from.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command that was run
+      description: The exact `soot` command and any relevant flags.
+      placeholder: soot run "..." --agent api
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: What happened instead? Include a short excerpt of the error, with secrets removed.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: OS, Node version, relevant config (no keys), or a minimal repro.
