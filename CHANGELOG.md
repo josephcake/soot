@@ -5,6 +5,13 @@ All notable changes are recorded here by milestone. Format loosely follows
 
 ## [Unreleased] — Milestone 6 (partial): CLI, MCP server, universal skill (2026-11-12, fixtures, mock agent)
 
+### Added (`--agent api` test layout, issue #7)
+
+- Before calling the model, `--agent api` inspects the worktree, `soot.config.json` check
+  paths, and declared files for an existing test directory (`tests/`, `test/`, or
+  `__tests__/`). The prompt tells the model to put new tests there, or to prefer `tests/`
+  when no convention is found.
+
 ### Verified (Claude Code runner, first real run, M6-04, ADR-047 amendment)
 
 - `soot run --agent claude-code --interactive` ran spec Test 1 through the real Claude Code ACP

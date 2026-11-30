@@ -225,9 +225,126 @@ export function gatherFiles(
   return out;
 }
 
+/** Top-level test directory names the runner recognises. */
+export const TEST_LAYOUT_CANDIDATES = ['tests', 'test', '__tests__'] as const;
+export const DEFAULT_TEST_LAYOUT = 'tests';
+
+export interface TestLayoutHint {
+  /** Project-relative directory, without a trailing slash (for example `tests`). */
+  readonly directory: string;
+  /** Whether the convention was found in the worktree, config, or declared files. */
+  readonly found: boolean;
+  readonly source: 'worktree' | 'config' | 'declared-files' | 'default';
+}
+
+const testDirOf = (value: string): string | null => {
+  const path = value.replaceAll('\\', '/').replace(/^\.\//, '');
+  for (const dir of TEST_LAYOUT_CANDIDATES) {
+    if (path === dir || path.startsWith(`${dir}/`)) return dir;
+  }
+  return null;
+};
+
+const existingTestDirs = (root: string): string[] =>
+  TEST_LAYOUT_CANDIDATES.filter((dir) => {
+    const abs = join(root, dir);
+    return existsSync(abs) && statSync(abs).isDirectory();
+  });
+
+/** Collect path-like strings from `soot.config.json` check and acceptance argv, if present. */
+const configPathHints = (root: string): string[] => {
+  const file = join(root, 'soot.config.json');
+  if (!existsSync(file) || !statSync(file).isFile()) return [];
+  try {
+    const data: unknown = JSON.parse(readFileSync(file, 'utf8'));
+    if (typeof data !== 'object' || data === null) return [];
+    const record = data as Record<string, unknown>;
+    const checks: unknown[] = Array.isArray(record.checks) ? record.checks : [];
+    if (typeof record.acceptance === 'object' && record.acceptance !== null) {
+      for (const list of Object.values(record.acceptance as Record<string, unknown>)) {
+        if (Array.isArray(list)) {
+          for (const item of list) checks.push(item as unknown);
+        }
+      }
+    }
+    const paths: string[] = [];
+    for (const check of checks) {
+      if (typeof check !== 'object' || check === null) continue;
+      const argv = (check as { argv?: unknown }).argv;
+      if (!Array.isArray(argv)) continue;
+      for (const arg of argv) if (typeof arg === 'string') paths.push(arg);
+    }
+    return paths;
+  } catch {
+    return [];
+  }
+};
+
+const firstHintedDir = (paths: readonly string[]): string | null => {
+  for (const path of paths) {
+    const dir = testDirOf(path);
+    if (dir !== null) return dir;
+  }
+  return null;
+};
+
+/**
+ * Inspect the worktree (and `soot.config.json` / declared file paths, if present) for the
+ * project's existing test layout, so `--agent api` can tell the model where to put new tests.
+ */
+export function detectTestLayout(
+  root: string,
+  options: { readonly declaredPaths?: readonly string[] } = {},
+): TestLayoutHint {
+  if (root === '') {
+    return { directory: DEFAULT_TEST_LAYOUT, found: false, source: 'default' };
+  }
+  const existing = existingTestDirs(root);
+  const fromConfig = firstHintedDir(configPathHints(root));
+  const fromDeclared = firstHintedDir(options.declaredPaths ?? []);
+  const only = existing[0];
+  if (existing.length === 1 && only !== undefined) {
+    return { directory: only, found: true, source: 'worktree' };
+  }
+  if (existing.length > 1) {
+    for (const hint of [fromConfig, fromDeclared, DEFAULT_TEST_LAYOUT]) {
+      if (hint !== null && existing.includes(hint)) {
+        return {
+          directory: hint,
+          found: true,
+          source: hint === fromConfig ? 'config' : 'worktree',
+        };
+      }
+    }
+    if (only !== undefined) return { directory: only, found: true, source: 'worktree' };
+  }
+  if (fromConfig !== null) return { directory: fromConfig, found: true, source: 'config' };
+  if (fromDeclared !== null)
+    return { directory: fromDeclared, found: true, source: 'declared-files' };
+  return { directory: DEFAULT_TEST_LAYOUT, found: false, source: 'default' };
+}
+
+/** Prompt lines telling the model where to put new tests. */
+export function testLayoutPromptLines(hint: TestLayoutHint): string[] {
+  const others = TEST_LAYOUT_CANDIDATES.filter((dir) => dir !== hint.directory)
+    .map((dir) => `${dir}/`)
+    .join(' or ');
+  if (hint.found) {
+    return [
+      `This project already keeps its tests under ${hint.directory}/. Put any new tests there; do not invent a second test folder (for example ${others}).`,
+    ];
+  }
+  return [
+    `This project has no existing test folder. Prefer ${hint.directory}/ for any new tests rather than inventing a different layout (for example ${others}).`,
+  ];
+}
+
 /** The user message for one attempt. Exported for tests. */
 export function taskMessage(input: AgentTaskInput, files: readonly FileView[]): string {
   const { task } = input;
+  const layout = detectTestLayout(input.workspace?.root ?? '', {
+    declaredPaths: [...task.files.read, ...task.files.write],
+  });
   const lines: string[] = [
     `Task ${task.id}: ${task.title}`,
     '',
@@ -239,6 +356,8 @@ export function taskMessage(input: AgentTaskInput, files: readonly FileView[]): 
     '',
     `Files you may change: ${task.files.write.length === 0 ? '(none: read-only task)' : task.files.write.join(', ')}`,
     `Files to read: ${task.files.read.length === 0 ? '(none listed)' : task.files.read.join(', ')}`,
+    '',
+    ...testLayoutPromptLines(layout),
   ];
   for (const d of input.dependencyResults) {
     lines.push('', `Earlier task ${d.taskId} (${d.status}): ${d.summary}`);
