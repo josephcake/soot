@@ -1,0 +1,30 @@
+name: Feature or contribution proposal
+description: Suggest a change or describe work you would like to contribute
+title: '[proposal] '
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thanks for the idea. Please check [open issues](https://github.com/josephcake/soot/issues)
+        and [`docs/project/FUTURE_FEATURES.md`](https://github.com/josephcake/soot/blob/main/docs/project/FUTURE_FEATURES.md)
+        first. **Never paste API keys, `.env` files, tokens, or other secrets.**
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to change or add?
+      description: The behaviour or contribution you have in mind, in a few sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does this help?
+      description: The problem this solves, or who it is for.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Extra notes
+      description: Related issues, a sketch of the approach, or anything else (no secrets).
