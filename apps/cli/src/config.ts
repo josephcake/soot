@@ -258,6 +258,23 @@ export const ProjectConfigSchema = z
     decomposer: DecomposerConfigSchema.optional(),
     /** Process sandbox for checks and the ACP agent process (ADR-051). */
     sandbox: SandboxConfigSchema.optional(),
+    /**
+     * Written complexity levels (ADR-059). After a model plans the tasks, that model grades each
+     * task low, medium or high against written level descriptions, and the grade replaces the
+     * planner's own label. Absent: off. Present (even empty): on unless `enabled` is false.
+     */
+    complexityGrading: z
+      .object({
+        enabled: z.boolean().optional(),
+        /** One short paragraph about this codebase, placed before the question. */
+        projectContext: z.string().min(1).max(2000).optional(),
+        /** This project's words for "several places that must all match" (added to "high"). */
+        severalPlacesExample: z.string().min(1).max(400).optional(),
+        /** Grading calls per task (default 3). */
+        votes: z.number().int().min(1).max(9).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

@@ -101,6 +101,7 @@ import {
   SPEC_FIXTURES,
   createDecomposer,
   createPromptIntake,
+  gradeTaskComplexity,
   type Decomposition,
   type DecompositionSource,
   type ModelDecompositionSource,
@@ -895,6 +896,82 @@ export class SootEngine implements OrchestrationService {
         );
       }
       return failed(fail((error as Error).message));
+    }
+    // Written complexity levels (ADR-059): with "complexityGrading" in the config, the planner
+    // model grades each model-planned task against written level descriptions and the grade
+    // replaces the planner's own label. A failure here never fails the run: the planner's
+    // labels are kept.
+    const planned = decomposition;
+    const gradingConfig = cfg.config.complexityGrading;
+    if (
+      planned.decomposer.kind === 'model' &&
+      decomposerModel.status === 'usable' &&
+      gradingConfig !== undefined &&
+      gradingConfig.enabled !== false
+    ) {
+      const plannedSource = planned.decomposer;
+      const grader = decomposerModel.client;
+      try {
+        const grading = await withTimeLimit(
+          planLimitMs,
+          signal,
+          (gradeSignal, requestTimeout) =>
+            gradeTaskComplexity(
+              grader,
+              planned.tasks,
+              {
+                ...(gradingConfig.projectContext === undefined
+                  ? {}
+                  : { projectContext: gradingConfig.projectContext }),
+                ...(gradingConfig.severalPlacesExample === undefined
+                  ? {}
+                  : { severalPlacesExample: gradingConfig.severalPlacesExample }),
+                ...(gradingConfig.votes === undefined ? {} : { votes: gradingConfig.votes }),
+                timeoutMs: requestTimeout(),
+              },
+              gradeSignal,
+            ),
+          () => new TimeLimitError(planLimitMs, 'the complexity grader'),
+        );
+        const sum = (a: number | null, b: number | null): number | null =>
+          a === null ? b : b === null ? a : a + b;
+        decomposition = {
+          promptSha256: planned.promptSha256,
+          tasks: grading.tasks,
+          graph: buildTaskGraph(grading.tasks),
+          decomposer: {
+            ...plannedSource,
+            usage: {
+              inputTokens: sum(plannedSource.usage.inputTokens, grading.usage.inputTokens),
+              outputTokens: sum(plannedSource.usage.outputTokens, grading.usage.outputTokens),
+            },
+            attempts: plannedSource.attempts + grading.calls,
+            complexityGrading: { calls: grading.calls, grades: grading.grades },
+          },
+        };
+        for (const g of grading.grades) {
+          if (g.basis === 'grader-failed') {
+            log.warn(
+              `soot: complexity: ${g.taskId}: the grader gave no usable answer; the planner's label ${g.plannerComplexity} is kept`,
+            );
+            continue;
+          }
+          const note =
+            g.basis === 'unsure'
+              ? ' (unsure, treated as high)'
+              : g.basis === 'tie'
+                ? ' (tie, the higher level)'
+                : '';
+          const failed = g.failedVotes > 0 ? `, no answer ${String(g.failedVotes)}` : '';
+          progress(
+            `soot: complexity: ${g.taskId}: ${g.complexity}${note}; planner said ${g.plannerComplexity}; answers: low ${String(g.votes.low)}, medium ${String(g.votes.medium)}, high ${String(g.votes.high)}${failed}`,
+          );
+        }
+      } catch (error) {
+        log.warn(
+          `soot: complexity grading did not finish (${(error as Error).message}); the planner's own labels are kept`,
+        );
+      }
     }
     const { graph } = decomposition;
     const source = decomposition.decomposer;

@@ -1,5 +1,6 @@
 import { buildTaskGraph, parseTask, type Task, type TaskGraph } from '@soot/task-graph';
 import type { PromptIntake } from './intake.js';
+import type { TaskComplexityGrade } from './complexity-grader.js';
 
 /**
  * Which implementation a decomposer is. `fixture-then-model` answers recorded prompts from
@@ -27,8 +28,17 @@ export interface ModelDecompositionSource {
   /** Model id the provider says served the request, or `null`. */
   readonly servedModelId: string | null;
   readonly usage: DecompositionUsage;
-  /** Model calls made, including retries (>= 1). */
+  /** Model calls made, including retries (>= 1) and any complexity-grading calls. */
   readonly attempts: number;
+  /**
+   * Present when the tasks were graded against written complexity levels after planning
+   * (ADR-059): the grading calls made and, per task, the planner's label and the grade.
+   * `usage` and `attempts` above already include these calls.
+   */
+  readonly complexityGrading?: {
+    readonly calls: number;
+    readonly grades: readonly TaskComplexityGrade[];
+  };
 }
 
 /** Where one decomposition came from. */

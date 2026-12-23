@@ -5,8 +5,9 @@ declared profile, your registry, and soot's own record of past outcomes.
 
 ## Steps
 
-1. **Evaluate the task.** Start from the planner's complexity (`low`, `medium`, `high`) and only
-   raise it: debugging, security and architecture work is at least medium; more than 50k
+1. **Evaluate the task.** Start from the planner's complexity (`low`, `medium`, `high`), or the
+   graded one when [written complexity levels](#written-complexity-levels-optional-adr-059)
+   are on, and only raise it: debugging, security and architecture work is at least medium; more than 50k
    planned tokens is at least medium, more than 150k is high. Security, architecture and data
    migrations are _high-risk_ and use the `high` threshold. Every rule that fires is recorded.
 2. **Filter models.** Required capabilities (unknown counts as missing), context window, max
@@ -58,6 +59,35 @@ Local runtimes (ADR-045): models soot finds on Ollama or LM Studio are free and 
 with an assumed 4096-token window, so with Ollama running next to those two keys the CSS
 change goes to the local model instead, and the medium and hard tasks route as above. A task
 bigger than the local window skips the local model.
+
+## Written complexity levels (optional, ADR-059)
+
+The planner's prompt does not define low, medium and high, so the same kind of task can get a
+different label from one plan to the next. With `"complexityGrading": {}` in
+`soot.config.json`, soot asks the decomposer model one more question about each model-planned
+task, and the answer replaces the planner's label before step 1:
+
+> How hard is this task? Give the level a reviewer of the finished change would give it, judged
+> by how much of the existing code the change touches. If the task lists several existing places
+> that must all change together, prefer high.
+
+| Level  | Description the model is given                                                                                                                                                             |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| low    | Adds something new that follows a pattern already in the code; or renames, moves or refactors with no change in behaviour; or changes existing behaviour in one place that the task names. |
+| medium | Changes existing behaviour in one place, but the task does not say where or how: the agent has to find the place or decide where the change belongs.                                       |
+| high   | Changes existing behaviour in several places that must all match.                                                                                                                          |
+
+The model reads the task's title and instructions only. Each task is asked three times; more
+than half the answers decide, a tie takes the higher level, and no majority means high. If the
+grader gives no usable answer, the planner's label stays. `soot run` prints one line per task
+(`soot: complexity: <task>: low; planner said medium; answers: low 3, medium 0, high 0`) and
+the run report keeps both labels under `decomposition.complexityGrading`. Settings and cost are
+in [configuration](configuration.md#written-complexity-levels-optional-adr-059).
+
+This makes the label repeatable; it is **not shown to pick the right tier**. ADR-059 lists the
+sources behind the wording, what was measured (a nine-task check and one live run), and what
+was not: the medium level has no published test behind it, and no task has yet been graded
+high in a real run.
 
 ## History comes from soot's verdicts
 

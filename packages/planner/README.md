@@ -49,3 +49,13 @@ copied into the error.
 
 The planner never creates a client or reads keys itself (ADR-022); the caller must pass one.
 Tests use `createMockModelClient` and a `fetch` spy that fails on any call.
+
+## Written complexity levels (optional, ADR-059)
+
+`gradeTaskComplexity(model, tasks, options)` asks a model one "how hard" question per task,
+with a one-line description of low, medium and high, and returns the tasks with `complexity`
+replaced by the grade, plus the planner's label and the answers for each task. It reads only a
+task's title and instructions, never throws for a failed call (a task with no usable answer
+keeps the planner's label), and is used by the CLI only when `complexityGrading` is set in
+`soot.config.json`. Verified with mock model clients and one live run; not shown to pick the
+right model tier.
