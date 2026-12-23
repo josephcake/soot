@@ -103,6 +103,13 @@ Each item is tagged **[Intentional]** (a deliberate MVP/milestone shortcut) or *
   complexity, a capability rule table and token thresholds, and does no language
   understanding. Replace it with a model-backed evaluator once real providers are available
   (after M2-07).
+- **[Intentional] Written complexity levels are optional and unmeasured** (ADR-059). With
+  `complexityGrading` set, the decomposer model grades model-planned tasks against written level
+  descriptions before the heuristic runs. The grades were compared with outcomes on two tasks
+  only, no task has been graded high in a real run, and the medium level has no published test
+  behind it. Calibrate from run reports, which keep the planner's label next to each grade
+  (`decomposition.complexityGrading`), before making it the default. A decision model that
+  returns a probability per level could replace the three-answer vote.
 - **[Intentional] Policy thresholds and the prior weight are untuned defaults.** Calibrate them
   from recorded history and benchmark runs (spec §17 Test 5, Milestone 6).
 - **[Intentional] Outcome history is wired in `soot run`.** Soot-verified outcomes in

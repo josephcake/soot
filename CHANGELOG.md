@@ -5,6 +5,19 @@ All notable changes are recorded here by milestone. Format loosely follows
 
 ## [Unreleased] — Milestone 6 (partial): CLI, MCP server, universal skill (2026-11-12, fixtures, mock agent)
 
+### Added (optional written complexity levels, ADR-059)
+
+- New optional `complexityGrading` block in `soot.config.json`. With it, the decomposer model
+  grades each model-planned task low, medium or high against written level descriptions (three
+  answers per task; majority decides, no majority means high), and the grade replaces the
+  planner's own label before routing. It reads only the task's title and instructions. Off by
+  default; recorded prompts are never graded.
+- `soot run` prints `soot: complexity: <task>: <level>; planner said <level>; answers: ...`, and
+  the run report's `decomposition` gains `complexityGrading` with both labels per task. The
+  grading calls count in planning tokens, planning cost and the run budget.
+- Tested with mock clients and run live once through OpenRouter with one model. Not shown to
+  pick the right tier; ADR-059 records the sources behind the wording and what was measured.
+
 ### Added (FreeLLMAPI setup tests and provider docs, issue #12)
 
 - A test loads the README's FreeLLMAPI `openai-compatible` snippet and drives a client against

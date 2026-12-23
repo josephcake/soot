@@ -53,6 +53,21 @@ export {
   type ModelDecompositionFailure,
 } from './model-decomposer.js';
 export {
+  COMPLEXITY_LEVEL_TEXT,
+  COMPLEXITY_QUESTION,
+  DEFAULT_COMPLEXITY_VOTES,
+  DEFAULT_GRADING_CONTEXT,
+  complexityGraderSystemPrompt,
+  complexityGraderUserMessage,
+  decideComplexity,
+  gradeTaskComplexity,
+  parseComplexityAnswer,
+  type ComplexityGradeBasis,
+  type ComplexityGraderOptions,
+  type ComplexityGrading,
+  type TaskComplexityGrade,
+} from './complexity-grader.js';
+export {
   SPEC_FIXTURES,
   SPEC_SECTION_3_FIXTURE,
   SPEC_TEST_1_FIXTURE,

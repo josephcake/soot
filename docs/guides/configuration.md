@@ -197,6 +197,7 @@ a second folder. If no convention is found, the prompt prefers `tests/`.
 | `acpAgent`              | none       | ACP agent for `--agent acp`: `command`, `args`, `passEnv` (variable names; credential-like names are rejected).                                                                                                                     |
 | `harnesses`             | none       | `claude-code` / `codex` ACP adapters for `--agent claude-code` / `--agent codex` (ADR-047, simulated only): absolute `command`, `args`, `passEnv`, optional `models` map, `allowedModes`, `startupTimeoutMs`, `cancelGraceMs`.      |
 | `decomposer`            | none       | `{ "model": "<provider/modelId>" }` or `{ "model": "auto" }`: the model for prompts with no fixture (see below).                                                                                                                    |
+| `complexityGrading`     | none       | Optional written complexity levels for model-planned tasks: `{}` or `{ "projectContext", "severalPlacesExample", "votes", "enabled" }` (see [below](#written-complexity-levels-optional-adr-059)).                                  |
 | `sandbox`               | auto       | Process sandbox for checks, the ACP agent and the Claude Code/Codex adapters (see [Process sandbox](#process-sandbox-adr-051)).                                                                                                     |
 
 Check entries: `name`, `kind` (`test`, `typecheck`, `lint`, `acceptance`), `argv`, optional
@@ -279,6 +280,42 @@ models in your registry file:
   planner call records a cooldown the same way a task attempt does.
 - **Status:** implemented, verified with mock model clients, and run live with
   `deepseek/deepseek-flash` (2026-11-13).
+
+### Written complexity levels (optional, ADR-059)
+
+Off unless the block is present. With it, the decomposer model grades each model-planned task
+low, medium or high against written level descriptions, and the grade replaces the planner's
+own label before routing (see [model routing](model-routing.md#written-complexity-levels-optional-adr-059)).
+
+```json
+{
+  "version": 1,
+  "models": "models.json",
+  "decomposer": { "model": "<provider/modelId>" },
+  "complexityGrading": {
+    "projectContext": "You are grading one task for a coding agent in <one short paragraph about this codebase>.",
+    "severalPlacesExample": "here: a provider's adapter, its price entry and its docs page"
+  }
+}
+```
+
+- `{}` turns it on with soot's generic wording. `enabled: false` turns it off without removing
+  the block. The block is strict: unknown keys are rejected.
+- `projectContext` (optional, at most 2000 characters) is placed before the question.
+  `severalPlacesExample` (optional, at most 400 characters) is added in brackets to the high
+  level. Both are sent to the decomposer model's provider with each grading call, together with
+  the task's title and instructions.
+- `votes` (1 to 9, default 3) is the number of grading calls per task.
+- It needs a usable `decomposer` model and applies only to prompts that model planned.
+  Recorded prompts are not graded and still cost no model call.
+- **Cost and limits.** The grading calls are part of planning: `tasks x votes` extra calls,
+  their tokens in the planning line of `soot cost` and the run report, their count in the
+  plan's model-call number, and all of it under `escalation.runBudgetUsd` like the planning
+  call (ADR-046). The step shares `modelCallTimeoutMs`; if it fails or runs out of time, the
+  planner's labels are kept and the run goes on.
+- **Status:** implemented, verified with mock model clients, and run live once with
+  `deepseek/deepseek-v4.1-flash-1214` through OpenRouter (2026-12-23). Not shown to pick the
+  right tier (ADR-059).
 
 ### Auto models from your keys (ADR-043)
 
